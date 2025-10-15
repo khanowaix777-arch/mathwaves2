@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Math Waves — Web Math Quiz Game</title>
+<style>
+  :root{
+    --bg: #070b16;
+    --bg2: #0b1124;
+    --panel: #0f1733;
+    --text: #e6f1ff;
+    --muted: #9fb3c8;
+    --accent: #00e5ff;
+    --accent-2: #7cf59b;
+    --danger: #ff3d6e;
+    --gold: #ffd166;
+    --shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 40px rgba(255,255,255,0.01);
+    --glow: 0 0 18px rgba(0,229,255,.25), 0 0 48px rgba(0,229,255,.15);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 800px at 80% -20%, rgba(0,229,255,.08), transparent 60%),
+      radial-gradient(1000px 600px at -10% 110%, rgba(255,61,110,.08), transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    display: grid;
+    place-items: center;
+    padding: clamp(10px, 2vw, 20px);
+  }
+
+  .shell {
+    width: min(92vw, 860px);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.005)) , var(--panel);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 18px;
+    box-shadow: var(--shadow), 0 0 0 2px rgba(255,255,255,0.02), 0 0 80px rgba(0, 229, 255, .10);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shell::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    padding: 2px;
+    background: radial-gradient(120% 100% at 0% 0%, rgba(0,229,255,.2), transparent 40%),
+                radial-gradient(120% 100% at 100% 100%, rgba(255,61,110,.18), transparent 40%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  header {
+    padding: 18px clamp(16px, 2.4vw, 24px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    background: linear-gradient(180deg, rgba(0,0,0,.08), transparent);
+  }
+
+  .brand {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-weight: 700;
+    letter-spacing: .8px;
+  }
+  .brand .logo {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background:
+      radial-gradient(10px 10px at 70% 30%, rgba(255,255,255,.35), transparent 55%),
+      linear-gradient(135deg, rgba(0,229,255,.9), rgba(124,245,155,.9));
+    box-shadow: 0 0 18px rgba(0,229,255,.45), inset 0 0 12px rgba(255,255,255,.25);
+  }
+  .brand span { color: #dff8ff }
+
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 14px clamp(16px, 2.4vw, 24px);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.06);
+  }
+
+  .wave-label { font-weight: 700; color: var(--gold); letter-spacing: .6px; }
+  .wave-num { font-variant-numeric: tabular-nums; }
+
+  .lives {
+    justify-self: end;
+    letter-spacing: 4px;
+    text-shadow: 0 0 10px rgba(255,61,110,.4);
+    user-select: none;
+  }
+
+  .scoreboard {
+    display: flex; gap: 12px; align-items: center;
+    justify-self: start;
+  }
+  .score {
+    font-weight: 700;
+    letter-spacing: .6px;
+    color: #cfe8ff;
+  }
+  .hiscore {
+    color: var(--muted);
+    font-size: .9rem;
+  }
+
+  .timer {
+    justify-self: center;
+    display: grid;
+    gap: 6px;
+    min-width: 200px;
+  }
+  .timer .time {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: clamp(22px, 4.8vw, 34px);
+    font-weight: 800;
+    text-align: center;
+    color: var(--accent);
+    text-shadow: 0 0 14px rgba(0,229,255,.45);
+    letter-spacing: 1px;
+  }
+  .bar {
+    position: relative;
+    height: 8px;
+    background: rgba(255,255,255,.06);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .bar .fill {
+    position: absolute; inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #58ffd4);
+    box-shadow: 0 0 22px rgba(0,229,255,.45);
+    transform-origin: left center;
+  }
+
+  .stage {
+    padding: 10px clamp(16px, 2.8vw, 28px) 24px;
+  }
+
+  .question {
+    margin: 8px 0 14px;
+    display: grid;
+    place-items: center;
+    min-height: 110px;
+    position: relative;
+  }
+  .qtext {
+    font-size: clamp(28px, 8vw, 56px);
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-align: center;
+    filter: drop-shadow(0 10px 18px rgba(0, 229, 255, .1));
+  }
+
+  .fade-in { animation: fadeIn .28s ease-out both; }
+  .fade-out { animation: fadeOut .22s ease-in both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px) scale(.98) } to { opacity: 1; transform: translateY(0) scale(1) } }
+  @keyframes fadeOut { from { opacity: 1 } to { opacity: 0; transform: translateY(-6px) scale(.98) } }
+
+  .flash-correct { animation: flashGreen .45s ease-out; }
+  .flash-wrong { animation: flashRed .45s ease-out; }
+  @keyframes flashGreen { 0%{ box-shadow: var(--shadow), 0 0 0 2px rgba(124,245,155,.3), 0 0 42px rgba(124,245,155,.28) } 100%{ box-shadow: var(--shadow) } }
+  @keyframes flashRed { 0%{ box-shadow: var(--shadow), 0 0 0 2px rgba(255,61,110,.3), 0 0 42px rgba(255,61,110,.28) } 100%{ box-shadow: var(--shadow) } }
+
+  .shake { animation: shake .35s ease-in-out; }
+  @keyframes shake {
+    10% { transform: translateX(-4px) }
+    20% { transform: translateX(4px) }
+    30% { transform: translateX(-3px) }
+    40% { transform: translateX(3px) }
+    50% { transform: translateX(-2px) }
+    60% { transform: translateX(2px) }
+    100% { transform: translateX(0) }
+  }
+
+  .answer-row {
+    display: grid;
+    grid-template-columns: 1fr min(42vw, 160px);
+    gap: 12px;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .input {
+    position: relative;
+  }
+  .input input {
+    width: 100%;
+    font-size: clamp(18px, 3.8vw, 22px);
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.12);
+    outline: none;
+    color: var(--text);
+    background: rgba(255,255,255,.03);
+    box-shadow: inset 0 0 20px rgba(0,0,0,.25);
+    transition: border-color .2s, background .2s;
+  }
+  .input input:focus {
+    border-color: rgba(0,229,255,.6);
+    background: rgba(255,255,255,.05);
+  }
+  .input .hint {
+    position: absolute;
+    right: 10px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: .9rem;
+    pointer-events: none;
+    opacity: .7;
+  }
+
+  button.btn {
+    cursor: pointer;
+    font-weight: 800;
+    letter-spacing: .7px;
+    font-size: clamp(16px, 3.6vw, 18px);
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.12);
+    color: #06141a;
+    background: linear-gradient(180deg, #8ff9ff, #00e5ff);
+    box-shadow: 0 10px 24px rgba(0,229,255,.35);
+    transition: transform .06s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  button.btn:active { transform: translateY(1px) scale(.995) }
+  button.btn.secondary {
+    background: linear-gradient(180deg, #ff86a3, #ff3d6e);
+    color: white;
+    box-shadow: 0 10px 24px rgba(255,61,110,.35);
+  }
+  .controls {
+    display: flex; gap: 10px; align-items: center; justify-content: flex-end;
+    margin-top: 6px;
+  }
+
+  .banner {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(90% 80% at 50% 40%, rgba(9,13,26,.55), rgba(9,13,26,.85) 70%);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 5;
+    padding: 24px;
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: clamp(18px, 3vw, 26px);
+    box-shadow: var(--shadow), 0 0 40px rgba(0,229,255,.12);
+    text-align: center;
+    width: min(92vw, 520px);
+  }
+  .panel h1 {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 6vw, 36px);
+    letter-spacing: 1px;
+  }
+  .panel p { color: var(--muted); margin: 6px 0 14px; }
+  .panel .big { font-size: clamp(22px, 5.2vw, 30px); font-weight: 800; }
+
+  .wave-toast {
+    position: absolute;
+    left: 50%; top: 14px; transform: translateX(-50%);
+    background: rgba(0,229,255,.14);
+    color: #dffcff;
+    border: 1px solid rgba(0,229,255,.4);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    box-shadow: 0 8px 24px rgba(0,229,255,.25);
+    z-index: 2;
+    animation: toast .6s ease-out both;
+  }
+  @keyframes toast {
+    from { opacity: 0; transform: translate(-50%,-10px) scale(.98) } 
+    to { opacity: 1; transform: translate(-50%,0) scale(1) }
+  }
+
+  .score-pop {
+    position: absolute;
+    top: -6px; right: 10px;
+    color: var(--accent-2);
+    font-weight: 800;
+    text-shadow: 0 0 12px rgba(124,245,155,.5);
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+  }
+  .score-pop.show { animation: pop .7s ease-out both }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(8px) scale(.96) }
+    30% { opacity: 1; transform: translateY(-2px) }
+    to { opacity: 0; transform: translateY(-16px) }
+  }
+
+  .mute-btn {
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.06);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .2s ease, transform .06s ease;
+  }
+  .mute-btn:active { transform: translateY(1px) }
+  .mute-btn[aria-pressed="true"] { background: rgba(255,61,110,.18); border-color: rgba(255,61,110,.4) }
+
+  /* Remove number arrows for number input on some browsers */
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type=number] { -moz-appearance: textfield; }
+
+  /* Responsive tweaks */
+  @media (max-width: 480px) {
+    .topbar { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; grid-auto-flow: row; }
+    .timer { grid-column: 1 / -1; }
+    .scoreboard { justify-self: start; grid-column: 1 / 2; }
+    .lives { grid-column: 2 / 3; justify-self: end; }
+  }
+</style>
+</head>
+<body>
+  <main class="shell" id="shell">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <span>Math Waves</span>
+      </div>
+      <button id="muteBtn" class="mute-btn" aria-pressed="false" title="Toggle sound">🔊 Sound</button>
+    </header>
+
+    <div class="topbar">
+      <div class="scoreboard pill">
+        <span>Score:</span>
+        <span id="score" class="score">0</span>
+        <span class="hiscore">• High: <span id="hiscore">0</span></span>
+      </div>
+
+      <div class="timer">
+        <div id="time" class="time">00</div>
+        <div class="bar"><div id="barFill" class="fill"></div></div>
+      </div>
+
+      <div id="lives" class="lives pill" aria-live="polite" title="Lives">❤️❤️❤️</div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div id="waveToast" class="wave-toast" style="display:none">Wave 1</div>
+
+      <div class="question">
+        <div id="q" class="qtext fade-in">Ready?</div>
+        <div id="scorePop" class="score-pop">+100</div>
+      </div>
+
+      <div class="answer-row">
+        <div class="input">
+          <input id="answer" type="number" inputmode="numeric" pattern="[0-9\-]*" autocomplete="off"
+            placeholder="Type your answer..." aria-label="Your answer" />
+          <span class="hint">↵ Enter</span>
+        </div>
+        <button id="submit" class="btn">Submit</button>
+      </div>
+
+      <div class="controls">
+        <div class="pill"><span class="wave-label">Wave:</span> <span id="wave" class="wave-num">1 / 7</span></div>
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="banner" role="dialog" aria-modal="true">
+      <div class="panel">
+        <h1>🌊 Math Waves</h1>
+        <p>Clear 7 waves of math challenges. 5 questions per wave. Faster and harder each time!</p>
+        <ul style="text-align:left; margin: 0 auto 12px; max-width: 520px; color: var(--muted); line-height: 1.5;">
+          <li>3 lives • Lose 1 life when timer hits 0</li>
+          <li>Answer correctly to earn points and advance</li>
+          <li>Score bonus for faster answers</li>
+        </ul>
+        <button id="startBtn" class="btn" style="margin-top:10px;">Start</button>
+      </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="endScreen" class="banner" role="dialog" aria-modal="true" style="display:none">
+      <div class="panel">
+        <h1 id="endTitle">Game Over</h1>
+        <p id="endMsg" class="big">You reached Wave 1</p>
+        <p style="margin-top:4px">Score: <strong id="finalScore">0</strong> • High Score: <strong id="finalHigh">0</strong></p>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+          <button id="restartBtn" class="btn">Restart</button>
+          <button id="shareBtn" class="btn secondary" title="Copy results to clipboard">Share</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+
+  // -----------------------------
+  // Utility helpers
+  // -----------------------------
+  const $ = sel => document.querySelector(sel);
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  // -----------------------------
+  // Game configuration
+  // -----------------------------
+  const TOTAL_WAVES = 7;
+  const QUESTIONS_PER_WAVE = 5;
+  const WAVE_CONFIG = [
+    { ops: ['+','-'], time: 10, min: 1, max: 10 },
+    { ops: ['+','-'], time:  8, min: 1, max: 20 },
+    { ops: ['×'],     time:  7, min: 1, max: 10 },
+    { ops: ['÷'],     time:  6, min: 1, max: 20 },
+    { ops: ['+','-','×','÷'], time: 5, min: 1, max: 50 },
+    { ops: ['+','-','×','÷'], time: 4, min: 1, max: 100 },
+    { ops: ['+','-','×','÷'], time: 3, min: 1, max: 200 },
+  ];
+
+  const state = {
+    wave: 1,
+    qIndex: 0,
+    lives: 3,
+    score: 0,
+    highScore: 0,
+    currentQ: null,
+    timeEnd: 0,
+    timeTotal: 0,
+    timerId: null,
+    lastSecondSpoken: null,
+    active: false,
+    muted: false,
+    started: false,
+  };
+
+  // -----------------------------
+  // DOM elements
+  // -----------------------------
+  const shell = $('#shell');
+  const qEl = $('#q');
+  const answerEl = $('#answer');
+  const submitBtn = $('#submit');
+  const timeEl = $('#time');
+  const barFillEl = $('#barFill');
+  const livesEl = $('#lives');
+  const scoreEl = $('#score');
+  const hiscoreEl = $('#hiscore');
+  const waveEl = $('#wave');
+  const waveToast = $('#waveToast');
+  const scorePop = $('#scorePop');
+
+  const startScreen = $('#startScreen');
+  const startBtn = $('#startBtn');
+  const endScreen = $('#endScreen');
+  const endTitle = $('#endTitle');
+  const endMsg = $('#endMsg');
+  const finalScore = $('#finalScore');
+  const finalHigh = $('#finalHigh');
+
+  const muteBtn = $('#muteBtn');
+  const restartBtn = $('#restartBtn');
+  const shareBtn = $('#shareBtn');
+
+  // -----------------------------
+  // Audio system (WebAudio)
+  // -----------------------------
+  let audioCtx = null;
+  let masterGain = null;
+
+  function ensureAudio() {
+    if (audioCtx) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return; // gracefully degrade
+    audioCtx = new Ctx();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.4;
+    masterGain.connect(audioCtx.destination);
+  }
+
+  function playTone(freq = 440, duration = 0.12, type = 'sine', volume = 0.8) {
+    if (!audioCtx || state.muted) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = 0;
+
+    osc.connect(gain);
+    gain.connect(masterGain);
+
+    const now = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.linearRampToValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function sfxCorrect() {
+    // Small upward beep + chime
+    playTone(660, 0.08, 'sine', 0.7);
+    setTimeout(() => playTone(990, 0.12, 'triangle', 0.6), 70);
+  }
+  function sfxWrong() {
+    playTone(180, 0.14, 'sawtooth', 0.6);
+    setTimeout(() => playTone(120, 0.12, 'square', 0.5), 70);
+  }
+  function sfxTick() {
+    playTone(900, 0.045, 'square', 0.25);
+  }
+
+  // -----------------------------
+  // Game mechanics
+  // -----------------------------
+  function loadHighScore() {
+    try {
+      const hs = +localStorage.getItem('mathWavesHighScore');
+      state.highScore = Number.isFinite(hs) ? hs : 0;
+    } catch { state.highScore = 0; }
+    hiscoreEl.textContent = state.highScore;
+  }
+
+  function saveHighScore() {
+    try { localStorage.setItem('mathWavesHighScore', String(state.highScore)); } catch {}
+  }
+
+  function resetState() {
+    state.wave = 1;
+    state.qIndex = 0;
+    state.lives = 3;
+    state.score = 0;
+    state.currentQ = null;
+    state.timeEnd = 0;
+    state.timeTotal = 0;
+    state.lastSecondSpoken = null;
+    state.active = false;
+  }
+
+  function startGame() {
+    resetState();
+    updateHUD();
+    showWaveToast(state.wave);
+    nextQuestion();
+  }
+
+  function updateHUD() {
+    waveEl.textContent = `${state.wave} / ${TOTAL_WAVES}`;
+    livesEl.textContent = '❤️'.repeat(state.lives);
+    scoreEl.textContent = state.score;
+    hiscoreEl.textContent = state.highScore;
+  }
+
+  function showWaveToast(wave) {
+    waveToast.textContent = `Wave ${wave}`;
+    waveToast.style.display = 'inline-block';
+    waveToast.classList.remove('fade-out');
+    waveToast.classList.add('fade-in');
+    setTimeout(() => {
+      waveToast.classList.remove('fade-in');
+      waveToast.classList.add('fade-out');
+      setTimeout(() => { waveToast.style.display = 'none'; waveToast.classList.remove('fade-out'); }, 260);
+    }, 950);
+  }
+
+  function genQuestion() {
+    const cfg = WAVE_CONFIG[state.wave - 1];
+    const op = cfg.ops[randInt(0, cfg.ops.length - 1)];
+
+    let a, b, answer, text;
+
+    if (op === '+') {
+      a = randInt(cfg.min, cfg.max);
+      b = randInt(cfg.min, cfg.max);
+      answer = a + b;
+      text = `${a} + ${b} = ?`;
+    } else if (op === '-') {
+      a = randInt(cfg.min, cfg.max);
+      b = randInt(cfg.min, cfg.max);
+      if (b > a) [a, b] = [b, a]; // avoid negatives for earlier waves
+      answer = a - b;
+      text = `${a} − ${b} = ?`;
+    } else if (op === '×') {
+      a = randInt(cfg.min, cfg.max);
+      b = randInt(cfg.min, cfg.max);
+      answer = a * b;
+      text = `${a} × ${b} = ?`;
+    } else { // ÷
+      // ensure clean division with integer result
+      const divisor = randInt(cfg.min, cfg.max) || 1;
+      const quotient = randInt(cfg.min, cfg.max);
+      const dividend = divisor * quotient;
+      a = dividend; b = divisor;
+      answer = quotient;
+      text = `${a} ÷ ${b} = ?`;
+    }
+    return { text, answer };
+  }
+
+  function showQuestion(q) {
+    qEl.classList.remove('fade-in');
+    qEl.classList.add('fade-out');
+    setTimeout(() => {
+      qEl.classList.remove('fade-out');
+      qEl.textContent = q.text;
+      qEl.classList.add('fade-in');
+    }, 150);
+  }
+
+  function nextQuestion(consumedCurrent = false) {
+    stopTimer();
+
+    if (consumedCurrent) {
+      state.qIndex += 1;
+    }
+
+    if (state.qIndex >= QUESTIONS_PER_WAVE) {
+      // next wave or win
+      if (state.wave >= TOTAL_WAVES) {
+        // Completed all
+        return endGame(true);
+      } else {
+        state.wave += 1;
+        state.qIndex = 0;
+        showWaveToast(state.wave);
+      }
+    }
+
+    // Generate and show next question
+    const q = genQuestion();
+    state.currentQ = q;
+    showQuestion(q);
+    answerEl.value = '';
+    answerEl.focus({ preventScroll: true });
+    startTimer(WAVE_CONFIG[state.wave - 1].time);
+    state.active = true;
+  }
+
+  function startTimer(seconds) {
+    state.timeTotal = seconds;
+    state.timeEnd = performance.now() + seconds * 1000;
+    state.lastSecondSpoken = Math.ceil(seconds) + 1;
+    updateTimerUI(seconds, 1);
+
+    stopTimer();
+    state.timerId = setInterval(() => {
+      const now = performance.now();
+      const remainingMs = state.timeEnd - now;
+      const remaining = Math.max(0, remainingMs / 1000);
+      const ratio = clamp(remaining / state.timeTotal, 0, 1);
+      updateTimerUI(remaining, ratio);
+
+      const sec = Math.ceil(remaining);
+      if (sec !== state.lastSecondSpoken && sec <= 3 && sec > 0) {
+        state.lastSecondSpoken = sec;
+        sfxTick();
+      }
+
+      if (remaining <= 0) {
+        stopTimer();
+        timeOut();
+      }
+    }, 60);
+  }
+
+  function stopTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function updateTimerUI(remaining, ratio) {
+    timeEl.textContent = String(Math.ceil(remaining)).padStart(2, '0');
+    barFillEl.style.transform = `scaleX(${ratio})`;
+    barFillEl.style.background = remaining <= 3
+      ? 'linear-gradient(90deg, #ff3d6e, #ff9fb5)'
+      : 'linear-gradient(90deg, var(--accent), #58ffd4)';
+  }
+
+  function handleSubmit() {
+    if (!state.active) return;
+
+    const val = answerEl.value.trim();
+    if (!val.length) {
+      nudgeWrong(false);
+      return;
+    }
+    const user = Number(val);
+    if (!Number.isFinite(user)) {
+      nudgeWrong(false);
+      return;
+    }
+
+    const remaining = Math.max(0, (state.timeEnd - performance.now()) / 1000);
+    if (user === state.currentQ.answer) {
+      // Correct
+      stopTimer();
+      const gained = computePoints(remaining);
+      state.score += gained;
+      sfxCorrect();
+      flashShell(true);
+      showScorePop(gained);
+      updateHUD();
+      // Move to next question; consume one question
+      setTimeout(() => nextQuestion(true), 120);
+    } else {
+      // Wrong: feedback but keep timer running (no life lost)
+      nudgeWrong(true);
+    }
+  }
+
+  function computePoints(timeLeft) {
+    const waveBonus = state.wave * 10;
+    const speedBonus = Math.round(timeLeft) * 5;
+    const base = 50;
+    return base + waveBonus + speedBonus;
+  }
+
+  function nudgeWrong(shakeInput = true) {
+    sfxWrong();
+    flashShell(false);
+    if (shakeInput) {
+      qEl.classList.remove('shake');
+      void qEl.offsetWidth; // reflow to restart animation
+      qEl.classList.add('shake');
+      if (navigator.vibrate) {
+        navigator.vibrate(80);
+      }
+    }
+  }
+
+  function flashShell(good) {
+    shell.classList.remove('flash-correct', 'flash-wrong');
+    void shell.offsetWidth;
+    shell.classList.add(good ? 'flash-correct' : 'flash-wrong');
+  }
+
+  function showScorePop(points) {
+    scorePop.textContent = `+${points}`;
+    scorePop.classList.remove('show');
+    void scorePop.offsetWidth;
+    scorePop.classList.add('show');
+  }
+
+  function timeOut() {
+    if (!state.active) return;
+    state.lives -= 1;
+    updateHUD();
+    nudgeWrong(true);
+
+    if (state.lives <= 0) {
+      endGame(false);
+    } else {
+      nextQuestion(true); // consume and go on
+    }
+  }
+
+  function endGame(won) {
+    state.active = false;
+    stopTimer();
+    const reached = state.wave;
+    const cleared = won && state.qIndex >= QUESTIONS_PER_WAVE;
+
+    // Update High Score
+    if (state.score > state.highScore) {
+      state.highScore = state.score;
+      saveHighScore();
+    }
+
+    endTitle.textContent = won ? 'You Won! 🎉' : 'Game Over 💀';
+    endMsg.textContent = won
+      ? `You cleared all waves!`
+      : `You reached Wave ${reached}`;
+    finalScore.textContent = state.score;
+    finalHigh.textContent = state.highScore;
+
+    endScreen.style.display = 'grid';
+    answerEl.blur();
+  }
+
+  function restart() {
+    endScreen.style.display = 'none';
+    startGame();
+  }
+
+  // -----------------------------
+  // Events
+  // -----------------------------
+  submitBtn.addEventListener('click', handleSubmit);
+  answerEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      handleSubmit();
+    }
+  });
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      ensureAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+    } catch {}
+    state.started = true;
+    startScreen.style.display = 'none';
+    answerEl.focus({ preventScroll: true });
+    startGame();
+  });
+
+  restartBtn.addEventListener('click', () => restart());
+
+  shareBtn.addEventListener('click', async () => {
+    const result = `${state.score >= state.highScore ? '🏆 ' : ''}Math Waves — I reached Wave ${state.wave} with ${state.score} points!`;
+    try {
+      await navigator.clipboard.writeText(result);
+      shareBtn.textContent = 'Copied!';
+      setTimeout(() => shareBtn.textContent = 'Share', 1200);
+    } catch {
+      alert(result);
+    }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    state.muted = !state.muted;
+    muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+    muteBtn.textContent = state.muted ? '🔇 Muted' : '🔊 Sound';
+    if (!audioCtx && !state.muted) ensureAudio();
+  });
+
+  // -----------------------------
+  // Init
+  // -----------------------------
+  function init() {
+    loadHighScore();
+    updateTimerUI(0, 0);
+    qEl.textContent = 'Ready?';
+    waveEl.textContent = `1 / ${TOTAL_WAVES}`;
+    livesEl.textContent = '❤️❤️❤️';
+    scoreEl.textContent = '0';
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
